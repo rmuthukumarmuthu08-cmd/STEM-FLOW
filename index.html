@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StemFlow — AI Music Splitter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080a0e;--bg2:#0e1118;--bg3:#141820;--surface:#1a1f2e;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#eef0f4;--muted:#6b7280;--accent:#6ee7b7;--accent2:#3b82f6;--vocals:#6ee7b7;--bass:#818cf8;--rhythm:#f59e0b;--other:#ec4899;--fh:'Syne',sans-serif;--fm:'DM Mono',monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--fh);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(110,231,183,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(110,231,183,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:1.5rem 3rem;border-bottom:1px solid var(--border)}
+.logo{font-size:1.25rem;font-weight:800;letter-spacing:-0.02em;display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:18px;height:18px}
+.logo span{color:var(--accent)}
+.badge{font-family:var(--fm);font-size:.65rem;padding:3px 8px;background:rgba(110,231,183,0.1);border:1px solid rgba(110,231,183,0.2);border-radius:20px;color:var(--accent);letter-spacing:.08em}
+main{position:relative;z-index:10;max-width:820px;margin:0 auto;padding:4rem 2rem}
+.hero{text-align:center;margin-bottom:3rem}
+.hero h1{font-size:clamp(2.4rem,5vw,4rem);font-weight:800;letter-spacing:-0.04em;line-height:1.05;margin-bottom:1rem}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{font-family:var(--fm);font-size:.85rem;color:var(--muted);max-width:440px;margin:0 auto;line-height:1.7}
+.info-box{margin-bottom:1.5rem;padding:1rem 1.25rem;background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.25);border-radius:14px;font-family:var(--fm);font-size:.75rem;color:#93c5fd;line-height:1.7}
+.info-box strong{color:var(--text)}.info-box a{color:var(--accent);text-decoration:none}
+.api-panel{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:flex-start;gap:12px}
+.api-icon{font-size:20px;flex-shrink:0;padding-top:2px}
+.api-body{flex:1}
+.api-label{font-size:.82rem;font-weight:600;margin-bottom:3px}
+.api-sub{font-family:var(--fm);font-size:.7rem;color:var(--muted)}
+.api-sub a{color:var(--accent);text-decoration:none}
+.api-row{display:flex;gap:8px;margin-top:10px}
+input.api-input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:.5rem .75rem;font-family:var(--fm);font-size:.78rem;color:var(--text);outline:none;transition:border-color .2s}
+input.api-input:focus{border-color:var(--accent)}
+input.api-input::placeholder{color:var(--muted)}
+.btn-save{font-family:var(--fh);font-size:.78rem;font-weight:600;padding:.5rem 1rem;border-radius:8px;background:rgba(110,231,183,0.1);border:1px solid rgba(110,231,183,0.3);color:var(--accent);cursor:pointer;white-space:nowrap;transition:all .15s}
+.btn-save:hover{background:rgba(110,231,183,0.2)}
+.api-status{font-family:var(--fm);font-size:.72rem;margin-top:6px}
+.api-status.ok{color:var(--accent)}.api-status.err{color:#f87171}
+.upload-zone{position:relative;border:1.5px dashed var(--border2);border-radius:20px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:all .25s;background:var(--bg2)}
+.upload-zone:hover,.upload-zone.drag-over{border-color:rgba(110,231,183,0.4)}
+.upload-icon{width:58px;height:58px;margin:0 auto 1rem;background:var(--surface);border:1px solid var(--border2);border-radius:14px;display:flex;align-items:center;justify-content:center;transition:transform .2s}
+.upload-zone:hover .upload-icon{transform:scale(1.05)}
+.upload-icon svg{width:26px;height:26px;color:var(--accent)}
+.upload-title{font-size:1rem;font-weight:700;margin-bottom:.35rem}
+.upload-sub{font-family:var(--fm);font-size:.74rem;color:var(--muted)}
+.upload-sub span{display:inline-block;margin-top:.5rem;color:var(--accent);background:rgba(110,231,183,0.08);padding:3px 10px;border-radius:20px;border:1px solid rgba(110,231,183,0.15)}
+#fileInput{display:none}
+.file-info{display:none;align-items:center;gap:1rem;padding:.9rem 1.25rem;background:var(--surface);border:1px solid var(--border2);border-radius:14px;margin-top:1rem}
+.file-info.visible{display:flex}
+.file-thumb{width:40px;height:40px;background:linear-gradient(135deg,rgba(110,231,183,0.15),rgba(59,130,246,0.15));border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.file-thumb svg{width:20px;height:20px;color:var(--accent)}
+.file-name{font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px}
+.file-meta{font-family:var(--fm);font-size:.7rem;color:var(--muted);margin-top:2px}
+.file-remove{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.05);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto;flex-shrink:0}
+.file-remove:hover{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.3)}
+.file-remove svg{width:11px;height:11px;color:var(--muted)}
+.waveform-wrap{display:none;margin-top:1rem;padding:.75rem 1rem;background:var(--bg3);border:1px solid var(--border);border-radius:12px}
+.waveform-wrap.visible{display:block}
+#waveCanvas{width:100%;height:52px;display:block}
+.cta-row{margin-top:1.5rem;display:flex;justify-content:center}
+.btn-split{font-family:var(--fh);font-size:1rem;font-weight:700;padding:.9rem 3rem;background:linear-gradient(135deg,var(--accent) 0%,#3ecfa0 50%,var(--accent2) 100%);color:#080a0e;border:none;border-radius:50px;cursor:pointer;transition:transform .15s,box-shadow .2s,opacity .2s;box-shadow:0 0 40px rgba(110,231,183,0.2)}
+.btn-split:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 50px rgba(110,231,183,0.35)}
+.btn-split:disabled{opacity:.35;cursor:not-allowed}
+.processing-panel{display:none;margin-top:2.5rem;padding:2rem;background:var(--bg2);border:1px solid var(--border);border-radius:20px;text-align:center}
+.processing-panel.visible{display:block}
+.spinner{width:28px;height:28px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1.25rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.proc-label{font-family:var(--fm);font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.4rem}
+.proc-title{font-size:1rem;font-weight:700;margin-bottom:.3rem}
+.proc-eta{font-family:var(--fm);font-size:.73rem;color:var(--muted);margin-bottom:1.5rem}
+.track-bars{display:flex;flex-direction:column;gap:.6rem}
+.track-bar-row{display:flex;align-items:center;gap:10px}
+.track-bar-label{font-family:var(--fm);font-size:.7rem;width:50px;text-align:right;color:var(--muted);flex-shrink:0}
+.track-bar-bg{flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:10px;overflow:hidden}
+.track-bar-fill{height:100%;width:0%;border-radius:10px;transition:width .5s ease}
+.track-bar-pct{font-family:var(--fm);font-size:.68rem;width:32px;color:var(--muted);flex-shrink:0}
+.error-panel{display:none;margin-top:1.5rem;padding:1rem 1.25rem;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.25);border-radius:14px}
+.error-panel.visible{display:block}
+.error-title{font-size:.9rem;font-weight:700;color:#f87171;margin-bottom:4px}
+.error-msg{font-family:var(--fm);font-size:.74rem;color:var(--muted);line-height:1.6;white-space:pre-wrap}
+.results-panel{display:none;margin-top:2.5rem}
+.results-panel.visible{display:block}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.results-title{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.results-title::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.btn-dl-all{font-family:var(--fh);font-size:.75rem;font-weight:600;padding:.4rem .9rem;border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:20px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.btn-dl-all:hover{border-color:var(--accent);color:var(--accent)}
+.tracks-grid{display:flex;flex-direction:column;gap:1rem}
+.track-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;animation:slideUp .4s ease both}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.track-card:nth-child(1){animation-delay:.0s}.track-card:nth-child(2){animation-delay:.08s}.track-card:nth-child(3){animation-delay:.16s}.track-card:nth-child(4){animation-delay:.24s}
+.track-card[data-track="vocals"]{--tc:var(--vocals)}.track-card[data-track="bass"]{--tc:var(--bass)}.track-card[data-track="drums"]{--tc:var(--rhythm)}.track-card[data-track="other"]{--tc:var(--other)}
+.track-card:hover{border-color:color-mix(in srgb,var(--tc) 30%,transparent)}
+.track-top{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem}
+.track-dot{width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--tc) 15%,transparent);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:17px}
+.track-name{font-size:.92rem;font-weight:700}
+.track-desc{font-family:var(--fm);font-size:.67rem;color:var(--muted);margin-top:2px}
+.track-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.vol-wrap{display:flex;align-items:center;gap:5px}
+.vol-icon{width:13px;height:13px;color:var(--muted);flex-shrink:0}
+input[type=range].vol-slider{-webkit-appearance:none;width:72px;height:3px;border-radius:10px;cursor:pointer;background:rgba(255,255,255,0.12);outline:none}
+input[type=range].vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--tc);cursor:pointer}
+.btn-play,.btn-dl{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;border:1px solid var(--border2);text-decoration:none;flex-shrink:0}
+.btn-play{background:var(--tc);border-color:var(--tc)}.btn-play:hover{transform:scale(1.1)}
+.btn-play svg,.btn-dl svg{width:13px;height:13px}.btn-play svg{color:#080a0e}
+.btn-dl{background:var(--surface)}.btn-dl:hover{border-color:var(--accent);background:rgba(110,231,183,0.08)}.btn-dl svg{color:var(--accent)}
+.stem-wave-canvas{display:block;width:100%;height:44px;padding:0 1.25rem .8rem;box-sizing:border-box}
+.stem-loading{font-family:var(--fm);font-size:.68rem;color:var(--muted);padding:0 1.25rem .8rem;display:flex;align-items:center;gap:6px}
+.stem-loading::before{content:'';display:block;width:10px;height:10px;border:1.5px solid var(--border2);border-top-color:var(--muted);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+footer{position:relative;z-index:10;text-align:center;padding:2rem;font-family:var(--fm);font-size:.7rem;color:var(--muted);border-top:1px solid var(--border);margin-top:4rem}
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);border:1px solid var(--border2);color:var(--text);font-family:var(--fm);font-size:.78rem;padding:.6rem 1.2rem;border-radius:20px;opacity:0;transition:all .3s;pointer-events:none;z-index:100;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    Stem<span>Flow</span>
+  </div>
+  <div class="badge">DEMUCS AI</div>
+</header>
+<main>
+  <div class="hero">
+    <h1>Split music into<br><em>4 real stems</em></h1>
+    <p>Powered by Meta's Demucs AI — true neural separation. Real vocals only in the vocals track.</p>
+  </div>
+  <div class="info-box">
+    <strong>How it works:</strong> Uses Meta's htdemucs model via Replicate. Each stem is genuinely separated by neural network. Needs a free <a href="https://replicate.com/account/api-tokens" target="_blank">Replicate API token</a> (no credit card needed to start).
+  </div>
+  <div class="api-panel">
+    <div class="api-icon">🔑</div>
+    <div class="api-body">
+      <div class="api-label">Replicate API Token</div>
+      <div class="api-sub">Free at <a href="https://replicate.com/account/api-tokens" target="_blank">replicate.com/account/api-tokens</a></div>
+      <div class="api-row">
+        <input type="password" class="api-input" id="apiKeyInput" placeholder="r8_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+        <button class="btn-save" id="apiSaveBtn">Save</button>
+      </div>
+      <div class="api-status" id="apiStatus"></div>
+    </div>
+  </div>
+  <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <input type="file" id="fileInput" accept=".mp3,.wav,.flac,.m4a,audio/*">
+    <div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+    <div class="upload-title">Drop your audio file here</div>
+    <div class="upload-sub">or click to browse<br><span>MP3 · WAV · FLAC · M4A</span></div>
+  </div>
+  <div class="file-info" id="fileInfo">
+    <div class="file-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div><div class="file-name" id="fileName"></div><div class="file-meta" id="fileMeta"></div></div>
+    <div class="file-remove" id="removeFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+  </div>
+  <div class="waveform-wrap" id="waveformWrap"><canvas id="waveCanvas"></canvas></div>
+  <div class="cta-row"><button class="btn-split" id="splitBtn" disabled>✦ Split with Demucs AI</button></div>
+  <div class="error-panel" id="errorPanel"><div class="error-title" id="errorTitle">Error</div><div class="error-msg" id="errorMsg"></div></div>
+  <div class="processing-panel" id="processingPanel">
+    <div class="spinner"></div>
+    <div class="proc-label">Demucs AI running</div>
+    <div class="proc-title" id="procTitle">Uploading audio...</div>
+    <div class="proc-eta" id="procEta">Typically 1–3 min per song</div>
+    <div class="track-bars">
+      <div class="track-bar-row"><span class="track-bar-label">Vocals</span><div class="track-bar-bg"><div class="track-bar-fill" id="bar0" style="background:var(--vocals)"></div></div><span class="track-bar-pct" id="pct0">—</span></div>
+      <div class="track-bar-row"><span class="track-bar-label">Bass</span><div class="track-bar-bg"><div class="track-bar-fill" id="bar1" style="background:var(--bass)"></div></div><span class="track-bar-pct" id="pct1">—</span></div>
+      <div class="track-bar-row"><span class="track-bar-label">Drums</span><div class="track-bar-bg"><div class="track-bar-fill" id="bar2" style="background:var(--rhythm)"></div></div><span class="track-bar-pct" id="pct2">—</span></div>
+      <div class="track-bar-row"><span class="track-bar-label">Other</span><div class="track-bar-bg"><div class="track-bar-fill" id="bar3" style="background:var(--other)"></div></div><span class="track-bar-pct" id="pct3">—</span></div>
+    </div>
+  </div>
+  <div class="results-panel" id="resultsPanel">
+    <div class="results-header">
+      <div class="results-title">Stems ready</div>
+      <button class="btn-dl-all" id="dlAll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download all
+      </button>
+    </div>
+    <div class="tracks-grid" id="tracksGrid"></div>
+  </div>
+</main>
+<footer>stemflow · demucs htdemucs neural separation · 2025</footer>
+<div class="toast" id="toast"></div>
+<script>
+const TRACKS=[{id:'vocals',label:'Vocals',desc:'Pure isolated vocals only',icon:'🎤'},{id:'bass',label:'Bass',desc:'Isolated bass & low frequencies',icon:'🎸'},{id:'drums',label:'Rhythm',desc:'Isolated drums & percussion',icon:'🥁'},{id:'other',label:'Other',desc:'Melody, keys, guitars & synths',icon:'🎹'}];
+const COLORS={vocals:['#6ee7b7','#3ecfa0'],bass:['#818cf8','#6366f1'],drums:['#f59e0b','#d97706'],other:['#ec4899','#db2777']};
+// Use same origin backend — no CORS issues at all
+const BASE=window.location.origin;
+let apiKey=localStorage.getItem('sf_key')||'';
+let currentFile=null,audioCtx=null;
+const stemBuffers={},stemUrls={},playing={},gains={};
+
+if(apiKey){document.getElementById('apiKeyInput').value=apiKey;setApiStatus('ok','✓ Token loaded');}
+document.getElementById('apiSaveBtn').onclick=()=>{
+  const v=document.getElementById('apiKeyInput').value.trim();
+  if(!v.startsWith('r8_')||v.length<20){setApiStatus('err','✗ Must start with r8_');return;}
+  apiKey=v;localStorage.setItem('sf_key',apiKey);setApiStatus('ok','✓ Saved');checkReady();
+};
+function setApiStatus(t,m){const e=document.getElementById('apiStatus');e.textContent=m;e.className='api-status '+t;}
+
+const dropZone=document.getElementById('dropZone'),fileInput=document.getElementById('fileInput');
+fileInput.onchange=e=>handleFile(e.target.files[0]);
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-over');handleFile(e.dataTransfer.files[0]);});
+document.getElementById('removeFile').onclick=e=>{e.stopPropagation();resetAll();};
+
+async function handleFile(file){
+  if(!file)return;
+  if(!file.type.startsWith('audio/')&&!file.name.match(/\.(mp3|wav|flac|m4a)$/i)){showToast('Audio files only');return;}
+  currentFile=file;
+  document.getElementById('fileName').textContent=file.name;
+  document.getElementById('fileMeta').textContent=(file.size/1024/1024).toFixed(2)+' MB';
+  document.getElementById('fileInfo').classList.add('visible');
+  document.getElementById('waveformWrap').classList.add('visible');
+  hideError();document.getElementById('resultsPanel').classList.remove('visible');document.getElementById('processingPanel').classList.remove('visible');
+  checkReady();
+  try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();const ab=await file.arrayBuffer();const buf=await audioCtx.decodeAudioData(ab);drawWave(buf.getChannelData(0),document.getElementById('waveCanvas'),['#6ee7b7','#3b82f6','#818cf8']);}catch(e){}
+}
+function checkReady(){document.getElementById('splitBtn').disabled=!(currentFile&&apiKey&&apiKey.startsWith('r8_'));}
+
+function drawWave(data,canvas,colors){
+  const ctx=canvas.getContext('2d'),dpr=window.devicePixelRatio||1,rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width*dpr;canvas.height=(canvas.offsetHeight||52)*dpr;canvas.style.width=rect.width+'px';ctx.scale(dpr,dpr);
+  const W=rect.width,H=canvas.height/dpr;ctx.clearRect(0,0,W,H);
+  if(!data)return;
+  const step=Math.max(1,Math.floor(data.length/W));
+  const g=ctx.createLinearGradient(0,0,W,0);colors.forEach((c,i)=>g.addColorStop(i/Math.max(1,colors.length-1),c));ctx.fillStyle=g;
+  for(let i=0;i<W;i++){let mn=1,mx=-1;for(let j=0;j<step;j++){const d=data[i*step+j]||0;if(d<mn)mn=d;if(d>mx)mx=d;}ctx.fillRect(i,((1-mx)/2)*H,1,Math.max(1,((1-mn)/2)*H-((1-mx)/2)*H));}
+}
+
+document.getElementById('splitBtn').onclick=doSplit;
+
+async function doSplit(){
+  if(!apiKey||!currentFile)return;
+  hideError();stopAll();Object.keys(stemBuffers).forEach(k=>delete stemBuffers[k]);Object.keys(stemUrls).forEach(k=>delete stemUrls[k]);
+  document.getElementById('splitBtn').disabled=true;document.getElementById('resultsPanel').classList.remove('visible');document.getElementById('processingPanel').classList.add('visible');
+  setProc('Uploading audio...','Step 1 of 3');startBarAnim();
+  try{
+    // Upload file via our backend proxy (no CORS issues)
+    const upRes=await fetch(BASE+'/api/files',{
+      method:'POST',
+      headers:{'X-Api-Key':apiKey,'Content-Type':currentFile.type||'audio/mpeg','Content-Disposition':'attachment; filename="audio.mp3"'},
+      body:currentFile
+    });
+    let audioUrl=null;
+    if(upRes.ok){const d=await upRes.json();audioUrl=(d.urls&&d.urls.source)||d.url||null;}
+
+    if(!audioUrl){
+      setProc('Preparing audio...','Converting');
+      audioUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(currentFile);});
+    }
+
+    setProc('Starting Demucs AI...','Step 2 of 3');
+    const predRes=await fetch(BASE+'/api/predictions',{
+      method:'POST',
+      headers:{'X-Api-Key':apiKey,'Content-Type':'application/json'},
+      body:JSON.stringify({version:'c3bf21d03e6f7d76bdce4dbf1a6b3fcc80a9b75efb88ad5bd88e87f3a7c8ed7a',input:{audio:audioUrl,model:'htdemucs',stem:null,jobs:0,overlap:0.25,shifts:1,split:true,clip_mode:'rescale',output_format:'mp3',mp3_bitrate:320,float32:false}})
+    });
+    if(!predRes.ok){const d=await predRes.json().catch(()=>({}));if(predRes.status===401)throw new Error('Invalid API token');if(predRes.status===402)throw new Error('Replicate billing required — visit replicate.com/account/billing');throw new Error(d.detail||d.error||'API error '+predRes.status);}
+    const pred=await predRes.json();
+    if(pred.status==='succeeded'){stopBarAnim();setBarsComplete();await buildResults(pred.output);return;}
+    setProc('AI separating stems...','Step 3 of 3 · takes 1–3 minutes');
+    let elapsed=0;
+    while(true){
+      await new Promise(r=>setTimeout(r,5000));elapsed+=5;
+      const poll=await fetch(BASE+'/api/predictions/'+pred.id,{headers:{'X-Api-Key':apiKey}});
+      if(!poll.ok)throw new Error('Poll error '+poll.status);
+      const d=await poll.json();
+      const labels={starting:'AI warming up...',processing:'Separating vocals, bass, drums, other...',succeeded:'Done!',failed:'Failed'};
+      setProc(labels[d.status]||d.status,elapsed+'s elapsed · htdemucs model');
+      if(d.status==='succeeded'){stopBarAnim();setBarsComplete();await buildResults(d.output);return;}
+      if(d.status==='failed'||d.status==='canceled')throw new Error(d.error||'Prediction '+d.status);
+    }
+  }catch(err){
+    stopBarAnim();document.getElementById('processingPanel').classList.remove('visible');
+    showError('Separation failed',err.message||String(err));document.getElementById('splitBtn').disabled=false;
+  }
+}
+
+async function buildResults(output){
+  document.getElementById('processingPanel').classList.remove('visible');document.getElementById('resultsPanel').classList.add('visible');document.getElementById('splitBtn').disabled=false;
+  const grid=document.getElementById('tracksGrid');grid.innerHTML='';
+  for(const t of TRACKS){
+    const url=output[t.id];if(!url)continue;stemUrls[t.id]=url;
+    const card=document.createElement('div');card.className='track-card';card.dataset.track=t.id;
+    card.innerHTML=`<div class="track-top"><div class="track-dot">${t.icon}</div><div><div class="track-name">${t.label}</div><div class="track-desc">${t.desc}</div></div><div class="track-actions"><div class="vol-wrap"><svg class="vol-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg><input type="range" class="vol-slider" min="0" max="100" value="80" data-track="${t.id}"></div><div class="btn-play" data-track="${t.id}" data-playing="0"><svg viewBox="0 0 24 24" fill="#080a0e"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><a class="btn-dl" href="${url}" download="${t.label.toLowerCase()}_stem.mp3" target="_blank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></a></div></div><div class="stem-loading" id="loading_${t.id}">Loading waveform...</div><canvas class="stem-wave-canvas" id="wave_${t.id}" style="display:none"></canvas>`;
+    grid.appendChild(card);loadStem(t.id,url);
+  }
+  grid.querySelectorAll('.btn-play').forEach(btn=>btn.onclick=()=>togglePlay(btn.dataset.track,btn));
+  grid.querySelectorAll('.vol-slider').forEach(s=>s.oninput=()=>{if(gains[s.dataset.track])gains[s.dataset.track].gain.value=s.value/100;});
+  document.getElementById('dlAll').onclick=()=>{TRACKS.forEach(t=>{if(stemUrls[t.id]){const a=document.createElement('a');a.href=stemUrls[t.id];a.download=t.label.toLowerCase()+'_stem.mp3';a.target='_blank';a.click();}});showToast('Downloading all stems...');};
+}
+
+async function loadStem(id,url){
+  try{const res=await fetch(url);const ab=await res.arrayBuffer();if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const decoded=await audioCtx.decodeAudioData(ab.slice(0));stemBuffers[id]=decoded;const canvas=document.getElementById('wave_'+id),loading=document.getElementById('loading_'+id);if(canvas&&loading){loading.style.display='none';canvas.style.display='block';drawWave(decoded.getChannelData(0),canvas,COLORS[id]);}}catch(e){const l=document.getElementById('loading_'+id);if(l)l.textContent='Ready — use download to save';}
+}
+
+const PLAY_SVG=`<svg viewBox="0 0 24 24" fill="#080a0e"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+const PAUSE_SVG=`<svg viewBox="0 0 24 24" fill="#080a0e"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`;
+function togglePlay(id,btn){
+  if(btn.dataset.playing==='1'){stopStem(id);btn.innerHTML=PLAY_SVG;btn.dataset.playing='0';return;}
+  document.querySelectorAll('.btn-play[data-playing="1"]').forEach(b=>{stopStem(b.dataset.track);b.innerHTML=PLAY_SVG;b.dataset.playing='0';});
+  const vol=document.querySelector(`.vol-slider[data-track="${id}"]`),v=vol?vol.value/100:0.8;
+  if(stemBuffers[id]){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();const src=audioCtx.createBufferSource();src.buffer=stemBuffers[id];const gain=audioCtx.createGain();gain.gain.value=v;gains[id]=gain;src.connect(gain).connect(audioCtx.destination);src.start(0);playing[id]=src;btn.innerHTML=PAUSE_SVG;btn.dataset.playing='1';src.onended=()=>{btn.innerHTML=PLAY_SVG;btn.dataset.playing='0';delete playing[id];delete gains[id];};}
+  else if(stemUrls[id]){const audio=new Audio(stemUrls[id]);audio.crossOrigin='anonymous';audio.volume=v;audio.play().catch(()=>showToast('Use download button'));playing[id]={stop:()=>{audio.pause();audio.currentTime=0;}};btn.innerHTML=PAUSE_SVG;btn.dataset.playing='1';audio.onended=()=>{btn.innerHTML=PLAY_SVG;btn.dataset.playing='0';delete playing[id];};if(vol)vol.oninput=()=>{audio.volume=vol.value/100;};}
+}
+function stopStem(id){if(playing[id]){try{playing[id].stop();}catch(e){}delete playing[id];}delete gains[id];}
+function stopAll(){Object.keys(playing).forEach(stopStem);}
+let barAnim=null,barVals=[0,0,0,0];
+function startBarAnim(){barVals=[0,0,0,0];barAnim=setInterval(()=>{[0,1,2,3].forEach(i=>{barVals[i]=Math.min(barVals[i]+(0.3+Math.random()*.7),88);document.getElementById('bar'+i).style.width=barVals[i].toFixed(0)+'%';document.getElementById('pct'+i).textContent=barVals[i].toFixed(0)+'%';});},600);}
+function stopBarAnim(){clearInterval(barAnim);}
+function setBarsComplete(){[0,1,2,3].forEach(i=>{document.getElementById('bar'+i).style.width='100%';document.getElementById('pct'+i).textContent='100%';});}
+function setProc(t,e){document.getElementById('procTitle').textContent=t;document.getElementById('procEta').textContent=e;}
+function showError(t,m){document.getElementById('errorTitle').textContent=t;document.getElementById('errorMsg').textContent=m;document.getElementById('errorPanel').classList.add('visible');}
+function hideError(){document.getElementById('errorPanel').classList.remove('visible');}
+function resetAll(){currentFile=null;stopAll();stopBarAnim();Object.keys(stemBuffers).forEach(k=>delete stemBuffers[k]);Object.keys(stemUrls).forEach(k=>delete stemUrls[k]);['fileInfo','waveformWrap','processingPanel','resultsPanel','errorPanel'].forEach(id=>document.getElementById(id).classList.remove('visible'));document.getElementById('fileInput').value='';checkReady();}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+</script>
+</body>
+</html>
